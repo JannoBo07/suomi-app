@@ -247,7 +247,7 @@ function mascot(mood, size) {
 /* ---------- Vorlesen (Sprachausgabe des Geräts) ---------- */
 const TTS = (function () {
   const syn = window.speechSynthesis;
-  let voice = null, voices = [], tok = 0, keep = [], listeners = [];
+  let voice = null, voices = [], hasFi = false, tok = 0, keep = [], listeners = [];
   function pick() {
     try { voices = syn.getVoices() || []; } catch (e) { voices = []; }
     const fi = voices.filter(v => /^fi([-_]|$)/i.test(v.lang || ''));
@@ -255,7 +255,8 @@ const TTS = (function () {
     const score = v => (/^(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|albert|bad news|bahh|bells|boing|bubbles|cellos|jester|organ|superstar|trinoids|whisper|wobble|zarvox)\b/i.test(v.name) ? -20 : 0) +
       (/satu|noora|harri|heidi|selma/i.test(v.name) ? 6 : 0) + (/premium/i.test(v.name) ? 4 : 0) + (/enhanced|erweitert|verbessert|natural/i.test(v.name) ? 2 : 0) + (/google/i.test(v.name) ? 1 : 0) + (v.localService ? 1 : 0);
     fi.sort((a, b) => score(b) - score(a));
-    voice = fi[0] || null;
+    hasFi = fi.length > 0;
+    voice = fi[0] && score(fi[0]) >= 0 ? fi[0] : null;   // sonst entscheidet das Gerät über die Sprache fi-FI
     listeners.forEach(f => f());
   }
   if (syn) {
@@ -307,7 +308,7 @@ const TTS = (function () {
   return {
     say, seq, stop,
     onChange: f => listeners.push(f),
-    status: () => !syn ? 'none' : voice ? 'ok' : voices.length ? 'novoice' : 'unknown',
+    status: () => !syn ? 'none' : voice ? 'ok' : (voices.length && !hasFi) ? 'novoice' : 'unknown',
     voiceName: () => voice ? voice.name : ''
   };
 })();
@@ -501,7 +502,8 @@ function exIntro(ex) {
       h('p', { class: 'de', text: it.de }),
       audioRow(it.fi),
       recordRow(isW ? 4000 : 8000)),
-    h('p', { class: 'hint', text: 'Hör zu und sprich es zwei-, dreimal laut nach.' }));
+    h('p', { class: 'hint', text: 'Hör zu und sprich es zwei-, dreimal laut nach.' }),
+    IOS && known('w') <= 10 ? h('p', { class: 'note warn', text: 'Kein Ton? Schalte am iPhone den Lautlos-Modus aus. Auf lautlos bleibt die Stimme stumm, auch wenn die Lautstärke oben ist.' }) : null);
   foot(nextBtn(next));
   TTS.say(it.fi);
 }
@@ -949,7 +951,7 @@ function renderVoice() {
   if (st === 'none') w.textContent = 'Dieser Browser kann nicht vorlesen. Öffne die Seite in Safari oder Chrome.';
   if (st === 'novoice') w.textContent = 'Auf diesem Gerät fehlt eine finnische Stimme. iPhone und iPad: in den Einstellungen unter Bedienungshilfen bei den Vorlese-Stimmen Finnisch laden.';
   const line = $('#voiceLine');
-  if (line) line.textContent = (st === 'ok' ? 'Stimme: ' + TTS.voiceName() : st === 'none' ? 'Vorlesen wird hier nicht unterstützt.' : st === 'novoice' ? 'Keine finnische Stimme gefunden.' : 'Stimme: Standard des Geräts') + ' · Hörst du nichts? Lautstärke hoch und Stummschalter aus.';
+  if (line) line.textContent = (st === 'ok' ? 'Stimme: ' + TTS.voiceName() : st === 'none' ? 'Vorlesen wird hier nicht unterstützt.' : st === 'novoice' ? 'Keine finnische Stimme gefunden.' : 'Stimme: Standard des Geräts') + ' · Hörst du nichts? Lautstärke hoch und Lautlos-Modus aus: Auf lautlos bleibt die Stimme am iPhone stumm.';
 }
 function listRow(n, fi, de, badge, fn) {
   return h('button', { class: 'item', onclick: fn }, h('span', { class: 'n', text: String(n) }),
