@@ -1,6 +1,6 @@
 /* Service Worker: hält die App offline verfügbar und zeigt die Push-Erinnerungen an.
    Bei jeder neuen Version VERSION hochzählen, dann holt sich das Handy die neuen Dateien. */
-const VERSION = 'suomi-v2-2';
+const VERSION = 'suomi-v2-3';
 /* Relative Pfade: Die App darf in einem Unterordner liegen (GitHub Pages). */
 const SHELL = ['./', 'index.html', 'app.js', 'data.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'apple-touch-icon.png'];
 const here = file => new URL(file, self.registration.scope).href;
@@ -20,7 +20,7 @@ function fresh(req) {
     let settled = false;
     const fallback = () => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match(here('index.html')));
     const timer = setTimeout(() => { if (!settled) { settled = true; resolve(fallback()); } }, 3500);
-    fetch(req).then(res => {
+    fetch(req.url, { cache: 'no-cache' }).then(res => {
       if (res && res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
       clearTimeout(timer);
       if (!settled) { settled = true; resolve(res); }

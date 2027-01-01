@@ -251,7 +251,9 @@ const TTS = (function () {
   function pick() {
     try { voices = syn.getVoices() || []; } catch (e) { voices = []; }
     const fi = voices.filter(v => /^fi([-_]|$)/i.test(v.lang || ''));
-    const score = v => (/premium/i.test(v.name) ? 4 : 0) + (/enhanced|erweitert/i.test(v.name) ? 2 : 0) + (v.localService ? 1 : 0);
+    /* Apple listet für Finnisch auch Spaßstimmen (Eddy, Flo, Grandma …), die blechern klingen. Satu ist die richtige. */
+    const score = v => (/^(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|albert|bad news|bahh|bells|boing|bubbles|cellos|jester|organ|superstar|trinoids|whisper|wobble|zarvox)\b/i.test(v.name) ? -20 : 0) +
+      (/satu|noora|harri|heidi|selma/i.test(v.name) ? 6 : 0) + (/premium/i.test(v.name) ? 4 : 0) + (/enhanced|erweitert|verbessert|natural/i.test(v.name) ? 2 : 0) + (/google/i.test(v.name) ? 1 : 0) + (v.localService ? 1 : 0);
     fi.sort((a, b) => score(b) - score(a));
     voice = fi[0] || null;
     listeners.forEach(f => f());
@@ -1136,6 +1138,7 @@ function renderSetup() {
   const inst = $('#installCard'), pc = $('#pushCard');
   inst.hidden = EMBED || STANDALONE || !(IOS || installEvt);
   $('#installIos').hidden = !IOS; $('#installBtn').hidden = IOS || !installEvt;
+  $('#installTitle').textContent = IOS ? 'Als App aufs iPhone holen' : 'Als App installieren';
   pc.hidden = !PUSH_OK || backend !== true || (IOS && !STANDALONE) || !!(S.push && S.push.on) || S.start == null;
 }
 function pushSettings() {
