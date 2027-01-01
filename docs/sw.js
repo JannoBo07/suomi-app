@@ -1,6 +1,6 @@
 /* Service Worker: hält die App offline verfügbar und zeigt die Push-Erinnerungen an.
    Bei jeder neuen Version VERSION hochzählen, dann holt sich das Handy die neuen Dateien. */
-const VERSION = 'suomi-v2-4';
+const VERSION = 'suomi-v2-5';
 /* Relative Pfade: Die App darf in einem Unterordner liegen (GitHub Pages). */
 const SHELL = ['./', 'index.html', 'app.js', 'data.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'apple-touch-icon.png'];
 const here = file => new URL(file, self.registration.scope).href;

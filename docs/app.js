@@ -102,6 +102,11 @@ const known = k => Object.keys(S.items).filter(id => ITEM[id] && (!k || ITEM[id]
 const dueItems = () => Object.keys(S.items).filter(id => ITEM[id] && S.items[id].d <= today()).map(id => ITEM[id]);
 const weakItems = () => Object.keys(S.items).filter(id => ITEM[id] && S.items[id].f > 0).sort((a, b) => S.items[b].f - S.items[a].f).map(id => ITEM[id]);
 const unlearned = list => list.filter(it => !S.items[it.id]);
+/* Fertig gelernt ist ein Eintrag erst, wenn nach dem Vorstellen auch die beiden ersten Übungen gemacht sind.
+   Wer eine Lektion mittendrin abbricht, bekommt den Rest beim nächsten Mal von vorn. */
+const fin = it => { const r = S.items[it.id]; return !!r && r.n >= 2; };
+const unfinished = list => list.filter(it => S.items[it.id] && S.items[it.id].n < 2);
+const reviewDue = () => dueItems().filter(it => it.x || fin(it));
 
 /* Serie: aktive Tage zählen, eingefrorene Tage halten sie am Leben */
 function streak() {
@@ -375,16 +380,19 @@ let R = null;                                  // laufende Lernrunde
 function openOv(title) {
   ov.setAttribute('aria-label', title); ov.hidden = false; setBar(0);
   OV = { xp: 0, lvl: levelOf(S.xp).n, gotFreeze: false };
-  $('#runXp').hidden = true; $('#toast').hidden = true;
+  $('#runXp').hidden = true; $('#toast').hidden = true; $('#quit').hidden = true;
 }
-function closeOv() { TTS.stop(); REC.abort(); R = null; ov.hidden = true; renderAll(); }
+function closeOv() { TTS.stop(); REC.abort(); R = null; $('#quit').hidden = true; ov.hidden = true; renderAll(); }
 function setBar(p) { $('#runBar').style.width = Math.round(Math.max(0, Math.min(1, p)) * 100) + '%'; }
 function body(...kids) { ovBody.replaceChildren(...kids.flat(Infinity).filter(Boolean)); ovBody.scrollTop = 0; }
 function foot(...kids) { ovFoot.replaceChildren(...kids.flat(Infinity).filter(Boolean)); }
 function fill(el, ...kids) { el.replaceChildren(...kids.flat(Infinity).filter(Boolean)); }
 /* Dialog, Geschichte und Hörtraining zählen auch als Lerntag */
 function countDay() { if (S.start == null) S.start = today(); day().r++; afterActivity(); save(); }
-$('#runClose').addEventListener('click', closeOv);
+/* Mitten in einer Lernrunde erst nachfragen, damit ein versehentlicher Tipp nichts abbricht */
+$('#runClose').addEventListener('click', () => { if (R && R.i > 0 && R.i < R.q.length) $('#quit').hidden = false; else closeOv(); });
+$('#quitNo').addEventListener('click', () => { $('#quit').hidden = true; });
+$('#quitYes').addEventListener('click', closeOv);
 
 const eyebrow = t => h('p', { class: 'eyebrow', text: t });
 const nextBtn = (fn, t) => h('button', { class: 'btn', text: t || 'Weiter', onclick: fn });
@@ -451,9 +459,10 @@ function lesson(items) {
 }
 function buildDaily(extra) {
   const D = dayGet(today());
-  const q = dueItems().sort((a, b) => (S.items[b.id].f - S.items[a.id].f) || (S.items[a.id].d - S.items[b.id].d)).slice(0, 24).map(exFor);
+  const q = reviewDue().sort((a, b) => (S.items[b.id].f - S.items[a.id].f) || (S.items[a.id].d - S.items[b.id].d)).slice(0, 24).map(exFor);
   const newW = unlearned(WORDS).slice(0, Math.max(0, S.goal - D.w) + (extra || 0));
-  return q.concat(lesson(newW), lesson(nextSentences(Math.max(0, 3 - D.s), newW)));
+  /* Angefangenes zuerst zu Ende bringen, dann Neues */
+  return q.concat(lesson(unfinished(WORDS)), lesson(unfinished(SENTS)), lesson(newW), lesson(nextSentences(Math.max(0, 3 - D.s), newW)));
 }
 function buildFree() { return shuffle(Object.keys(S.items).filter(id => ITEM[id]).map(id => ITEM[id])).slice(0, 12).map(exFor); }
 function buildWeak() {
@@ -836,7 +845,7 @@ function openPairs() {
 }
 
 /* ---------- Lernpfad: jede Station ist ein Häppchen des Themas ---------- */
-function curUnit() { const nx = WORDS.find(it => !S.items[it.id]); return nx ? nx.u : UNITS.length - 1; }
+function curUnit() { const nx = WORDS.find(it => !fin(it)); return nx ? nx.u : UNITS.length - 1; }
 function timesDone(store, ui) { const r = store[UNITS[ui].id]; return !r ? 0 : typeof r === 'number' ? r : r.n; }
 function pickUnit(store, cu) {
   let best = 0, bestN = Infinity;
@@ -851,14 +860,15 @@ function stationsOf(ui) {
   out.push({ type: 'd', icon: 'chat', label: 'Dialog' });
   if (X.length > half) out.push({ type: 's', icon: 'lines', label: 'Sätze 2', items: X.slice(half) });
   out.push({ type: 'h', icon: 'ear', label: 'Geschichte' });
-  out.forEach(s => { s.ui = ui; s.done = s.type === 'd' ? timesDone(S.dlg, ui) > 0 : s.type === 'h' ? timesDone(S.st, ui) > 0 : s.items.every(it => S.items[it.id]); });
+  out.forEach(s => { s.ui = ui; s.done = s.type === 'd' ? timesDone(S.dlg, ui) > 0 : s.type === 'h' ? timesDone(S.st, ui) > 0 : s.items.every(fin); });
   return out;
 }
 function startStation(st) {
   if (st.type === 'd') return openDialog(st.ui, 'talk');
   if (st.type === 'h') return openStory(st.ui);
-  const open = unlearned(st.items);
-  startRun(open.length ? lesson(open) : shuffle(st.items).map(exFor), 'path', UNITS[st.ui].de);
+  /* Offene Station: alles, was noch nicht fertig ist. Fertige Station: die ganze Lektion noch einmal von vorn. */
+  const open = st.items.filter(it => !fin(it));
+  startRun(lesson(open.length ? open : st.items), 'path', UNITS[st.ui].de);
 }
 const SHIFT = [0, 46, 66, 46, 0, -46, -66, -46];
 function renderPfad() {
@@ -896,13 +906,14 @@ function renderHeader() {
   $('#lvl').textContent = 'Lv ' + lv.n;
 }
 function renderHeute() {
-  const t = today(), D = dayGet(t), due = dueItems().length, leftW = unlearned(WORDS).length, leftS = unlearned(SENTS).length;
+  const t = today(), D = dayGet(t), due = reviewDue().length, leftW = unlearned(WORDS).length, leftS = unlearned(SENTS).length;
+  const half = unfinished(WORDS).length + unfinished(SENTS).length;
   const d = dateOf(t), cu = curUnit(), u = UNITS[cu], ck = checkState(), n = streak(), lv = levelOf(S.xp);
   $('#dateLine').textContent = FI_DAYS[d.getDay()] + ' · ' + d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
   $('#mW').textContent = D.w + ' / ' + S.goal; $('#mWb').style.width = pct(D.w, S.goal);
   $('#mS').textContent = D.s + ' / 3'; $('#mSb').style.width = pct(D.s, 3);
   $('#mR').textContent = due ? due + ' fällig' : (D.r ? 'erledigt' : 'nichts fällig'); $('#mRb').style.width = due ? pct(D.r, D.r + due) : (D.r ? '100%' : '0%');
-  const open = due > 0 || (D.w < S.goal && leftW > 0) || (D.s < 3 && leftS > 0);
+  const open = due > 0 || half > 0 || (D.w < S.goal && leftW > 0) || (D.s < 3 && leftS > 0);
   const started = (D.w + D.s + D.r) > 0;
   $('#goBtn').hidden = !open;
   $('#goBtn').textContent = started ? 'Weiter lernen' : 'Lernen starten';
@@ -916,6 +927,7 @@ function renderHeute() {
   if (S.start == null) say = 'Moi! Ich bin Norppa, eine Robbe vom Saimaa-See. Wir lernen zusammen Finnisch.';
   else if (S.fzNote && S.fzNote.day === t) say = 'Ein Streak-Freeze hat deine Serie gerettet. Heute geht es weiter.';
   else if (!open) { mood = 'cheer'; say = 'Tagesziel geschafft. Hyvä! Wir sehen uns morgen.'; }
+  else if (half) say = 'Eine Lektion ist noch offen. Machen wir sie zusammen fertig?';
   else if (started) say = D.w < S.goal ? 'Weiter so. Dir fehlen noch ' + (S.goal - D.w) + ' Wörter bis zum Tagesziel.' : 'Fast geschafft. Nur noch ein bisschen.';
   else if (n > 0) say = days(n) + ' in Folge. Heute kommt Tag ' + (n + 1) + '.';
   else if (due) { mood = 'sleep'; say = 'Da bist du ja wieder. ' + due + ' Wiederholungen warten, ganz entspannt.'; }
@@ -938,7 +950,7 @@ function renderHeute() {
   const di = pickUnit(S.dlg, cu), si = pickUnit(S.st, cu);
   $('#dlgCard').dataset.u = di; $('#dlgFi').textContent = UNITS[di].fi; $('#dlgDe').textContent = UNITS[di].d.de;
   $('#stCard').dataset.u = si; $('#stFi').textContent = UNITS[si].st.fi; $('#stDe').textContent = UNITS[si].st.de;
-  const inU = u.w.filter(w => S.items['w|' + w[0]]).length;
+  const inU = u.w.filter(w => fin(ITEM['w|' + w[0]])).length;
   $('#uEye').textContent = 'Lernpfad · Thema ' + (cu + 1) + ' von ' + UNITS.length;
   $('#uFi').textContent = u.fi; $('#uDe').textContent = u.de;
   $('#uBar').style.width = pct(inU, u.w.length); $('#uCnt').textContent = inU + ' von ' + u.w.length + ' Wörtern';
