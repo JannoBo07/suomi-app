@@ -1074,7 +1074,9 @@ function testSound() { SFX.ok(); TTS.say('Tervetuloa! Hauska tutustua.'); }
 function renderAll() { renderHeader(); renderHeute(); renderPfad(); renderUeben(); renderAussprache(); renderFortschritt(); }
 
 /* ---------- Installieren und Push-Erinnerungen ---------- */
-const API = '/api/push';
+/* Die App liegt auf GitHub Pages, der kleine Erinnerungs-Server auf Netlify. */
+const API = 'https://meek-liger-668c09.netlify.app/api/push';
+let backend = null;                            // null = noch nicht geprüft
 const SECURE = location.protocol === 'https:' || location.hostname === 'localhost';
 const PUSH_OK = !EMBED && SECURE && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 let installEvt = null;
@@ -1089,7 +1091,8 @@ function b64ToBytes(b64) {
   for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
   return out;
 }
-const post = (op, data) => fetch(API + '?op=' + op, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) }).then(r => r.json().then(j => { if (!r.ok) { const e = new Error(j.error || j.detail || ('Fehler ' + r.status)); e.status = r.status; e.info = j; throw e; } return j; }));
+/* text/plain hält die Anfrage „einfach“, der Browser fragt dann nicht erst per OPTIONS nach */
+const post = (op, data) => fetch(API + '?op=' + op, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify(data) }).then(r => r.json().then(j => { if (!r.ok) { const e = new Error(j.error || j.detail || ('Fehler ' + r.status)); e.status = r.status; e.info = j; throw e; } return j; }));
 /* Muss direkt aus einem Tipp heraus starten: Die Erlaubnis-Frage kommt zuerst. */
 function enablePush(hour) {
   return Promise.resolve(Notification.requestPermission()).then(perm => {
@@ -1100,6 +1103,14 @@ function enablePush(hour) {
     return reg.pushManager.subscribe(opts).catch(() => reg.pushManager.getSubscription().then(old => (old ? old.unsubscribe() : null)).then(() => reg.pushManager.subscribe(opts)));
   }).then(sub => post('subscribe', { sub: sub.toJSON(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, hour, today: isoDay(), done: active(today()) }))
     .then(j => { S.push = { id: j.id, hour: j.hour, on: true }; if (active(today())) S.pinged = isoDay(); save(); return j; });
+}
+/* Ist der Erinnerungs-Server erreichbar? Erst dann werden Erinnerungen angeboten. */
+function probeBackend() {
+  if (!PUSH_OK || (IOS && !STANDALONE)) return;
+  const ctl = window.AbortController ? new AbortController() : null;
+  const timer = setTimeout(() => { if (ctl) ctl.abort(); }, 7000);
+  fetch(API + '?op=key', ctl ? { signal: ctl.signal } : undefined).then(r => (r.ok ? r.json() : null)).then(j => !!(j && j.key)).catch(() => false)
+    .then(ok => { clearTimeout(timer); if (ok !== backend) { backend = ok; if (started && ov.hidden) renderAll(); } });
 }
 function disablePush() {
   const id = S.push && S.push.id;
@@ -1125,13 +1136,14 @@ function renderSetup() {
   const inst = $('#installCard'), pc = $('#pushCard');
   inst.hidden = EMBED || STANDALONE || !(IOS || installEvt);
   $('#installIos').hidden = !IOS; $('#installBtn').hidden = IOS || !installEvt;
-  pc.hidden = !PUSH_OK || (IOS && !STANDALONE) || !!(S.push && S.push.on) || S.start == null;
+  pc.hidden = !PUSH_OK || backend !== true || (IOS && !STANDALONE) || !!(S.push && S.push.on) || S.start == null;
 }
 function pushSettings() {
   const box = h('div', { class: 'pushset' }, h('p', { class: 'small', text: 'Erinnerungen' }));
   const msg = h('p', { class: 'small', 'aria-live': 'polite' });
   if (EMBED) { box.append(h('p', { class: 'small', text: 'Erinnerungen gibt es in der installierten App.' })); return box; }
   if (!PUSH_OK || (IOS && !STANDALONE)) { box.append(h('p', { class: 'small', text: IOS && !STANDALONE ? 'Installiere die App zuerst auf dem Home-Bildschirm. Danach kannst du hier Erinnerungen einschalten.' : 'Dieses Gerät unterstützt hier keine Mitteilungen.' })); return box; }
+  if (backend !== true && !(S.push && S.push.on)) { box.append(h('p', { class: 'small', text: 'Die Erinnerungen werden gerade noch eingerichtet. Sobald sie bereit sind, tauchen sie hier und auf der Startseite von selbst auf.' })); return box; }
   const sel = hourSelect('pushHour', (S.push && S.push.hour) || 18);
   if (S.push && S.push.on) {
     sel.addEventListener('change', () => { enablePush(+sel.value).then(j => { msg.textContent = 'Gespeichert: täglich um ' + j.hour + ':00 Uhr, falls du noch nicht gelernt hast.'; }).catch(e => { msg.textContent = pushError(e); }); });
@@ -1194,14 +1206,16 @@ function start(d) {
     if (S.ts) idbPut(JSON.stringify(S));
     pingDone();
   });
-  if (!EMBED && SECURE && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  if (!EMBED && SECURE && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   try { if (!EMBED && navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* egal */ }
+  probeBackend();
 }
 /* Neuer Tag, während die App offen war: Serie und Anzeige auffrischen */
 document.addEventListener('visibilitychange', () => {
   if (document.hidden || !started) return;
   if (today() !== lastDay) { lastDay = today(); applyFreezes(); if (ov.hidden) renderAll(); }
   badge(); pingDone();
+  if (backend !== true) probeBackend();
 });
 const hot = window.claude && window.claude.hot;
 try { if (hot && hot.snapshot) hot.snapshot(() => S); } catch (e) { /* egal */ }

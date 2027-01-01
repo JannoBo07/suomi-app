@@ -1,7 +1,9 @@
 /* Service Worker: hält die App offline verfügbar und zeigt die Push-Erinnerungen an.
    Bei jeder neuen Version VERSION hochzählen, dann holt sich das Handy die neuen Dateien. */
-const VERSION = 'suomi-v2-1';
-const SHELL = ['/', '/index.html', '/app.js', '/data.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/apple-touch-icon.png'];
+const VERSION = 'suomi-v2-2';
+/* Relative Pfade: Die App darf in einem Unterordner liegen (GitHub Pages). */
+const SHELL = ['./', 'index.html', 'app.js', 'data.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'apple-touch-icon.png'];
+const here = file => new URL(file, self.registration.scope).href;
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -16,7 +18,7 @@ self.addEventListener('activate', e => {
 function fresh(req) {
   return new Promise(resolve => {
     let settled = false;
-    const fallback = () => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match('/index.html'));
+    const fallback = () => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match(here('index.html')));
     const timer = setTimeout(() => { if (!settled) { settled = true; resolve(fallback()); } }, 3500);
     fetch(req).then(res => {
       if (res && res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
@@ -30,7 +32,8 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const u = new URL(req.url);
   if (u.origin === self.location.origin) {
-    if (u.pathname.indexOf('/api/') === 0 || u.pathname.indexOf('/.netlify/') === 0) return;
+    if (u.pathname.indexOf('/api/') >= 0 || u.pathname.indexOf('/.netlify/') >= 0) return;
+    if (u.href.indexOf(self.registration.scope) !== 0) return;
     e.respondWith(fresh(req));
   } else if (/(^|\.)fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) {
     e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
@@ -87,13 +90,13 @@ self.addEventListener('push', e => {
   e.waitUntil(readState().then(S => {
     const f = facts(S), w = wording(d.t || 'remind', f);
     try { if (self.navigator.setAppBadge) { if (f && f.done) self.navigator.clearAppBadge(); else self.navigator.setAppBadge(1); } } catch (err) { /* egal */ }
-    return self.registration.showNotification(w[0], { body: w[1], icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', tag: 'suomi', renotify: true, data: { url: '/' } });
+    return self.registration.showNotification(w[0], { body: w[1], icon: here('icons/icon-192.png'), badge: here('icons/icon-192.png'), tag: 'suomi', renotify: true });
   }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
     for (const c of list) if ('focus' in c) return c.focus();
-    return self.clients.openWindow('/');
+    return self.clients.openWindow(self.registration.scope);
   }));
 });

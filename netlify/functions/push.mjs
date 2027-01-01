@@ -1,10 +1,18 @@
 /* /api/push?op=key|subscribe|done|off|test */
 import { vapid, saveSub, getSub, putSub, dropSub, send } from '../lib/core.mjs';
 
-const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+/* Die App läuft auf GitHub Pages und ruft von dort aus an. */
+const ORIGINS = ['https://jannobo07.github.io'];
+function cors(req) {
+  const o = req.headers.get('origin') || '';
+  if (ORIGINS.indexOf(o) < 0 && o !== process.env.URL) return {};
+  return { 'access-control-allow-origin': o, 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400', vary: 'Origin' };
+}
 
 export default async req => {
   const op = new URL(req.url).searchParams.get('op');
+  const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: Object.assign({ 'content-type': 'application/json', 'cache-control': 'no-store' }, cors(req)) });
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
   try {
     if (req.method === 'GET') {
       if (op === 'key') return json({ key: (await vapid()).publicKey });
@@ -12,7 +20,7 @@ export default async req => {
     }
     if (req.method !== 'POST') return json({ error: 'Nur GET und POST' }, 405);
     let b = {};
-    try { b = await req.json(); } catch (e) { return json({ error: 'Kein JSON' }, 400); }
+    try { b = JSON.parse(await req.text()); } catch (e) { return json({ error: 'Kein JSON' }, 400); }
 
     if (op === 'subscribe') return json(Object.assign({ ok: true }, await saveSub(b)));
 
