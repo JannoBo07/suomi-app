@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finnisch für Johanna</title>
+<meta name="claude:search" content="Eine Lern-App für Finnisch-Anfänger auf Deutsch. Man lernt täglich neue Wörter und Sätze durch Hören und lautes Nachsprechen, spricht Dialoge als Rollenspiel, hört kurze Geschichten mit Fragen und trainiert die Aussprache. Alle drei Tage misst ein kurzer Check den Fortschritt, Fehler werden gezielt wiederholt. Schlichtes blau-weißes Design fürs Handy; Sprachkurs und Vokabeltrainer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: eine Spalte (max. 560px), Kopfzeile, scrollender Inhalt, Tab-Leiste unten. Ruhig, viel Weiß, ein Blau. */
+:root{--bg:#f3f6f9;--surface:#fff;--ink:#0e1b2c;--muted:#56667a;--line:#dbe2ea;--accent:#0a4fa8;--accent-soft:#e3edfa;--on-accent:#fff;
+  --good:#157a4f;--good-soft:#dff3e9;--bad:#b93a32;--bad-soft:#fbe6e4;--warn:#8f6210;--warn-soft:#fbf0d9;--flag:#0a4fa8;
+  --display:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;--body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0b131e;--surface:#131e2c;--ink:#e8eef6;--muted:#94a4b8;--line:#263548;--accent:#78b0ff;--accent-soft:#172c49;--on-accent:#07121f;
+  --good:#52c993;--good-soft:#14301f;--bad:#f2857d;--bad-soft:#3a1b19;--warn:#e7b65a;--warn-soft:#382c12}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0b131e;--surface:#131e2c;--ink:#e8eef6;--muted:#94a4b8;--line:#263548;--accent:#78b0ff;--accent-soft:#172c49;--on-accent:#07121f;
+  --good:#52c993;--good-soft:#14301f;--bad:#f2857d;--bad-soft:#3a1b19;--warn:#e7b65a;--warn-soft:#382c12}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 var(--body);display:flex;flex-direction:column;-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-today" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.4 12.3l2.5 2.5 4.7-5.2"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 3.5V16A2.5 2.5 0 0 1 4 13.5z"/></symbol>
+  <symbol id="i-ear" viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13" width="4.5" height="7" rx="1.6"/><rect x="16.5" y="13" width="4.5" height="7" rx="1.6"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 20v-8M12 20V4M19 20v-5"/></symbol>
+  <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+</svg>
+
+<style>
+.ic{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.top{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.mark{width:27px;height:18px;flex:none;border-radius:4px;border:1px solid var(--line);
+  background:linear-gradient(var(--flag),var(--flag)) 7px 0/5px 100% no-repeat,linear-gradient(var(--flag),var(--flag)) 0 50%/100% 5px no-repeat,#fff}
+.brand{font:700 18px/1 var(--display);letter-spacing:-.01em}
+.chip{margin-left:auto;font-size:13px;font-weight:600;color:var(--accent);background:var(--accent-soft);padding:5px 11px;border-radius:99px;font-variant-numeric:tabular-nums}
+</style>
+<header class="top">
+  <span class="mark" aria-hidden="true"></span>
+  <span class="brand" lang="fi">Suomi</span>
+  <span class="chip" id="streak" lang="fi">Päivä 1</span>
+</header>
+
+<style>
+main{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.view{max-width:560px;margin:0 auto;padding:20px 16px 28px;display:flex;flex-direction:column;gap:14px}
+h1{font:700 30px/1.1 var(--display);letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font:700 17px/1.25 var(--display);margin:0;text-wrap:balance}
+p{margin:0}
+.eyebrow{font-size:12.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.lead{font-size:16px;color:var(--ink)}
+.small{font-size:13.5px;color:var(--muted)}
+.fi{font-family:var(--display);font-weight:600}
+.de{color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.track{display:block;height:8px;border-radius:99px;background:var(--accent-soft);overflow:hidden}
+.track i{display:block;height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .3s}
+.meter{display:flex;flex-direction:column;gap:6px}
+.mhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:15px}
+.mhead b{font-weight:600;font-variant-numeric:tabular-nums}
+.btn{flex:1;min-height:52px;border:0;border-radius:14px;background:var(--accent);color:var(--on-accent);font-weight:600;font-size:16px;padding:12px 16px;text-align:center}
+.btn.ghost{background:var(--surface);color:var(--ink);border:1.5px solid var(--line)}
+.btn.good{background:var(--good)}.btn.bad{background:var(--bad)}.btn.warn{background:var(--warn)}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row.center{justify-content:center}
+.pill{min-height:40px;border:1.5px solid var(--line);background:var(--surface);border-radius:99px;padding:6px 14px;font-size:14px;font-weight:600}
+.pill.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.note{border-radius:14px;padding:12px 14px;font-size:15px;border:1px solid var(--line);background:var(--surface);text-align:left}
+.note.warn{background:var(--warn-soft);border-color:transparent}
+.note.call{width:100%;min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:10px;border:0;background:var(--accent);color:var(--on-accent);font-weight:600;font-size:16px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:359px){.duo{grid-template-columns:1fr}}
+.card.link{text-align:left;align-items:flex-start;gap:4px;width:100%}
+.card.link .fi{font-size:18px;line-height:1.2}.card.link .de{font-size:14px}
+.how ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+</style>
+<main id="main">
+
+<section class="view" id="v-heute">
+  <p class="eyebrow" id="dateLine">Tänään · Heute</p>
+  <h1>Moi, Johanna!</h1>
+  <p class="note warn" id="voiceWarn" hidden></p>
+  <button class="note call" id="checkCall" hidden><span>Dein Fortschritts-Check ist dran (3 Minuten)</span><svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+
+  <div class="card">
+    <h2>Dein Tagesziel</h2>
+    <div class="meter"><div class="mhead"><span>Neue Wörter</span><b id="mW">0 / 10</b></div><span class="track"><i id="mWb"></i></span></div>
+    <div class="meter"><div class="mhead"><span>Neue Sätze</span><b id="mS">0 / 3</b></div><span class="track"><i id="mSb"></i></span></div>
+    <div class="meter"><div class="mhead"><span>Wiederholen</span><b id="mR">nichts fällig</b></div><span class="track"><i id="mRb"></i></span></div>
+    <button class="btn" id="goBtn">Lernen starten</button>
+    <p class="lead" id="doneLine" hidden>Tagesziel geschafft. Hyvä!</p>
+    <div class="row" id="extraRow" hidden>
+      <button class="btn ghost" id="moreBtn">5 Wörter extra</button>
+      <button class="btn ghost" id="freeBtn">Frei wiederholen</button>
+    </div>
+  </div>
+
+  <div class="duo">
+    <button class="card link" id="dlgCard">
+      <span class="eyebrow">Dialog des Tages</span>
+      <span class="fi" lang="fi" id="dlgFi">Tervehdykset</span>
+      <span class="de" id="dlgDe">Du triffst Aino in der Küche deines Wohnheims.</span>
+    </button>
+    <button class="card link" id="stCard">
+      <span class="eyebrow">Hörgeschichte</span>
+      <span class="fi" lang="fi" id="stFi">Ensimmäinen päivä</span>
+      <span class="de" id="stDe">Der erste Tag</span>
+    </button>
+  </div>
+
+  <div class="card">
+    <p class="eyebrow" id="uEye">Thema 1 von 14</p>
+    <div><span class="fi" lang="fi" id="uFi" style="font-size:20px">Tervehdykset</span><br><span class="de" id="uDe">Begrüßen &amp; Kennenlernen</span></div>
+    <span class="track"><i id="uBar"></i></span>
+    <p class="small" id="uCnt">0 von 21 Wörtern</p>
+  </div>
+
+  <div class="card how" id="howCard">
+    <h2>So lernst du hier</h2>
+    <ol>
+      <li>Du hörst zu und sprichst laut nach. Schreiben musst du nichts.</li>
+      <li>Jeden Tag neue Wörter und drei neue Sätze. Was du falsch hattest, kommt öfter wieder.</li>
+      <li>Alle drei Tage misst ein kurzer Check, wie viel hängen geblieben ist.</li>
+    </ol>
+    <p class="small">Dein Tagesziel (5 bis 20 neue Wörter) stellst du unter Fortschritt ein.</p>
+    <div class="row"><button class="btn ghost" id="testBtn">Ton testen</button></div>
+  </div>
+</section>
+
+<style>
+.list{display:flex;flex-direction:column;gap:10px}
+.item,.topic{display:flex;align-items:center;gap:12px;text-align:left;width:100%;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:12px 14px}
+.topic{border:0;padding:4px 0;border-radius:0}
+.n{font:700 15px var(--display);color:var(--accent);min-width:22px;font-variant-numeric:tabular-nums}
+.tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tx .fi{font-size:17px;line-height:1.25}.tx .de{font-size:14px}.tx .track{margin-top:4px;height:6px}
+.badge{font-size:12.5px;font-weight:600;border-radius:99px;padding:3px 9px;background:var(--good-soft);color:var(--good);white-space:nowrap}
+.badge.todo{background:var(--accent-soft);color:var(--accent)}
+.badge.err{background:var(--bad-soft);color:var(--bad)}
+</style>
+<section class="view" id="v-dialoge" hidden>
+  <p class="eyebrow">Keskustelut · Dialoge</p>
+  <h1>Sprich die Gespräche mit</h1>
+  <p class="lead">Erst zuhören, dann übernimmst du Johannas Rolle und sprichst ihre Sätze laut.</p>
+  <div class="list" id="dlgList"></div>
+</section>
+
+<section class="view" id="v-hoeren" hidden>
+  <p class="eyebrow">Kuuntelu · Hören</p>
+  <h1>Kurze Geschichten zum Zuhören</h1>
+  <p class="lead">Hör zu, lies bei Bedarf mit und beantworte danach drei Fragen.</p>
+  <div class="list" id="stList"></div>
+</section>
+
+<style>
+.rule{gap:10px}
+.rule summary{display:flex;gap:10px;align-items:baseline;font:700 16px/1.3 var(--display);cursor:pointer;list-style:none}
+.rule summary::-webkit-details-marker{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.word{min-height:44px;display:flex;flex-direction:column;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:7px 12px}
+.word .fi{font-size:17px}.word .de{font-size:13px}
+</style>
+<section class="view" id="v-aussprache" hidden>
+  <p class="eyebrow">Ääntäminen · Aussprache</p>
+  <h1>So klingt Finnisch</h1>
+  <div class="card">
+    <h2>Hörtraining: kurz oder lang?</h2>
+    <p class="small" id="pairBest">10 Runden · Du hörst ein Wort und tippst das richtige an.</p>
+    <div class="row"><button class="btn" id="pairBtn">Hörtraining starten</button></div>
+  </div>
+  <p class="lead">Acht Regeln reichen für den Anfang. Tippe die Wörter an und sprich sie nach.</p>
+  <div class="list" id="pronList"></div>
+</section>
+
+<style>
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat{gap:4px}
+.stat b{font:700 28px/1.05 var(--display);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.chart{display:flex;align-items:flex-end;gap:8px;height:130px}
+.chart.low{height:100px}
+.col{flex:1;min-width:0;max-width:64px;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px}
+.col i{display:block;width:100%;max-width:40px;min-height:3px;background:var(--accent-soft);border-radius:6px 6px 2px 2px}
+.chart:not(.low) .col i,.col i.hit{background:var(--accent)}
+.col b{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.col span{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.more summary{font-weight:600;font-size:15px;cursor:pointer;padding:6px 0}
+.more[open]{display:flex;flex-direction:column;gap:10px}
+textarea{width:100%;min-height:84px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:16px/1.35 ui-monospace,Menlo,monospace;padding:10px;resize:vertical}
+.seg{display:flex;background:var(--accent-soft);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;min-height:40px;border:0;background:none;border-radius:10px;font-weight:600;font-size:15px;color:var(--muted)}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(10,30,60,.12)}
+</style>
+<section class="view" id="v-fortschritt" hidden></section>
+
+</main>
+
+<style>
+.tabs{display:flex;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs a{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 9px;font-size:11.5px;font-weight:600;color:var(--muted);text-decoration:none}
+.tabs a.on{color:var(--accent)}
+</style>
+<nav class="tabs" aria-label="Bereiche">
+  <a href="#heute" data-v="heute" class="on"><svg class="ic" aria-hidden="true"><use href="#i-today"/></svg>Heute</a>
+  <a href="#dialoge" data-v="dialoge"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>Dialoge</a>
+  <a href="#hoeren" data-v="hoeren"><svg class="ic" aria-hidden="true"><use href="#i-ear"/></svg>Hören</a>
+  <a href="#aussprache" data-v="aussprache"><svg class="ic" aria-hidden="true"><use href="#i-wave"/></svg>Aussprache</a>
+  <a href="#fortschritt" data-v="fortschritt"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>Fortschritt</a>
+</nav>
+
+<style>
+.run{position:fixed;inset:0;z-index:5;background:var(--bg);display:flex;flex-direction:column}
+.runTop{display:flex;align-items:center;gap:12px;padding:8px 14px 8px 8px}
+.x{width:44px;height:44px;flex:none;border:0;background:none;border-radius:12px;color:var(--muted);display:grid;place-items:center}
+.runTop .track{flex:1}
+#runTitle{font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap;max-width:45%;overflow:hidden;text-overflow:ellipsis}
+#runBody{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;width:100%;max-width:560px;margin:0 auto;padding:8px 16px 16px;display:flex;flex-direction:column;gap:14px}
+#runFoot{display:flex;gap:10px;width:100%;max-width:560px;margin:0 auto;padding:12px 16px calc(14px + env(safe-area-inset-bottom))}
+#runFoot:empty{display:none}
+.focus{align-items:center;text-align:center;padding:24px 16px;gap:14px}
+.big{font-size:38px;line-height:1.1;letter-spacing:-.02em;overflow-wrap:anywhere}
+.mid{font-size:23px;line-height:1.25;overflow-wrap:anywhere}
+.de.big{font-size:28px;font-weight:600;color:var(--ink)}
+.de.mid,.q{font-size:21px;font-weight:600;color:var(--ink);line-height:1.25}
+.ghosted{color:var(--line);letter-spacing:.3em}
+.answer{display:flex;flex-direction:column;align-items:center;gap:14px;padding-top:14px;border-top:1px solid var(--line);width:100%}
+.audio{display:flex;align-items:center;justify-content:center;gap:12px}
+.play{width:72px;height:72px;flex:none;border:0;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;transition:box-shadow .2s}
+.play .ic{width:32px;height:32px}
+.play.xl{width:88px;height:88px}.play.xl .ic{width:38px;height:38px}
+.play.on{box-shadow:0 0 0 8px var(--accent-soft)}
+.hint{color:var(--muted);font-size:15px;text-align:center}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{min-height:54px;display:flex;flex-direction:column;justify-content:center;gap:2px;text-align:left;border:1.5px solid var(--line);background:var(--surface);border-radius:14px;padding:11px 16px;font-size:17px;font-weight:500}
+.opt .fi{font-size:20px}
+.opt:disabled{cursor:default;color:var(--ink)}
+.opt.ok{border-color:var(--good);background:var(--good-soft)}
+.opt.no{border-color:var(--bad);background:var(--bad-soft)}
+.verdict{min-height:1.45em;font-weight:600;text-align:center}
+.verdict.ok{color:var(--good)}.verdict.no{color:var(--bad)}
+.tiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.tiles.line{width:100%;min-height:58px;align-items:flex-start;padding-bottom:10px;border-bottom:2px dashed var(--line)}
+.tiles.line.ok{border-color:var(--good)}.tiles.line.no{border-color:var(--bad)}
+.tile{min-height:44px;border:1.5px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 14px;font:600 17px var(--display)}
+.line .tile{background:var(--accent-soft);border-color:transparent}
+.rate{display:flex;gap:8px;width:100%}
+.rate .btn{padding:10px 4px;font-size:15px}
+.chat{display:flex;flex-direction:column;gap:10px}
+.bub{max-width:88%;align-self:flex-start;display:flex;flex-direction:column;gap:2px;text-align:left;border:1.5px solid var(--line);background:var(--surface);border-radius:16px 16px 16px 4px;padding:10px 14px}
+.bub.me{align-self:flex-end;background:var(--accent-soft);border-color:transparent;border-radius:16px 16px 4px 16px}
+.bub.now{border-color:var(--accent)}
+.bub .fi{font-size:17px;line-height:1.3}.bub .de{font-size:14px}
+.chat.node .de{display:none}
+.lines{display:flex;flex-direction:column;gap:8px}
+.lines .line{display:flex;align-items:flex-start;gap:12px;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 12px}
+.lines .line.now{border-color:var(--accent)}
+.num{flex:none;min-width:24px;height:24px;display:grid;place-items:center;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.txt{display:flex;flex-direction:column;gap:2px;transition:filter .2s}
+.txt .fi{font-size:17px;line-height:1.3}.txt .de{font-size:14px}
+.lines.hide .txt{filter:blur(7px);user-select:none;-webkit-user-select:none}
+</style>
+<div class="run" id="run" hidden>
+  <div class="runTop">
+    <button class="x" id="runClose" aria-label="Schließen"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+    <span class="track"><i id="runBar"></i></span>
+    <span id="runTitle"></span>
+  </div>
+  <div id="runBody"></div>
+  <div id="runFoot"></div>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
